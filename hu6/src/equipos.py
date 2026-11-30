@@ -116,3 +116,20 @@ class Catalogo:
         reserva = Reserva(usuario, inicio, fin, equipo)
         equipo.reservas.append(reserva)
         return reserva
+
+            # HU6 - Criterio 1: el investigador consulta sus reservas activas
+    def reservas_de(self, usuario: Usuario, ahora: datetime) -> list[Reserva]:
+        activas = []
+        for equipo in self._equipos.values():
+            for r in equipo.reservas:
+                if r.usuario is usuario and r.fin > ahora:
+                    activas.append(r)
+        return activas
+
+    # HU6 - Criterios 2, 3 y 4: cancelar una reserva propia y no finalizada
+    def cancelar(self, usuario: Usuario, reserva: Reserva, ahora: datetime) -> None:
+        if reserva.usuario is not usuario:
+            raise ReservaError("Solo puedes cancelar tus propias reservas")        
+        if reserva.fin <= ahora:
+            raise ReservaError("No se puede cancelar una reserva que ya ha finalizado")
+        reserva.equipo.reservas.remove(reserva)
