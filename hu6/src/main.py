@@ -1,41 +1,54 @@
-"""Pequeña demo por consola de la HU3: consulta de disponibilidad de los equipos."""
+"""Demo por consola de la HU6: cancelación de reservas de equipos."""
 
 from datetime import datetime, timedelta
 
 from equipos import Catalogo, Equipo, ReservaError, Usuario
 
 
-def mostrar_catalogo(catalogo: Catalogo, momento: datetime) -> None:
-    print(f"\nCatálogo de equipos ({momento:%d/%m/%Y %H:%M})")
-    print("-" * 50)
-    for codigo, nombre, estado in catalogo.listar_con_estado(momento):
-        print(f"{codigo:<6} {nombre:<28} {estado.value}")
+def mostrar_reservas(catalogo: Catalogo, usuario: Usuario, ahora: datetime) -> list:
+    reservas = catalogo.reservas_de(usuario, ahora)
+    print(f"\nReservas activas de {usuario.nombre}:")
+    if not reservas:
+        print("  (no tienes reservas activas)")
+    for i, r in enumerate(reservas, start=1):
+        print(f"  {i}. {r.equipo.nombre}  {r.inicio:%d/%m %H:%M} - {r.fin:%H:%M}")
+    return reservas
 
 
 def main() -> None:
     catalogo = Catalogo()
     catalogo.anadir_equipo(Equipo("EQ01", "Microscopio electrónico"))
     catalogo.anadir_equipo(Equipo("EQ02", "Espectrómetro de masas"))
-    catalogo.anadir_equipo(Equipo("EQ03", "Centrifugadora", fuera_de_servicio=True))
-    catalogo.anadir_equipo(Equipo("EQ04", "Termociclador PCR"))
 
-    ahora = datetime.now().replace(second=0, microsecond=0)
-    investigadora = Usuario("Ana", registrado=True, validado=True)
-    sin_validar = Usuario("Luis", registrado=True, validado=False)
+    ahora = datetime.now().replace(minute=0, second=0, microsecond=0)
+    ana = Usuario("Ana", registrado=True, validado=True)
+    catalogo.reservar(ana, "EQ01", ahora + timedelta(hours=1), ahora + timedelta(hours=3))
+    catalogo.reservar(ana, "EQ02", ahora + timedelta(days=1), ahora + timedelta(days=1, hours=2))
 
-    mostrar_catalogo(catalogo, ahora)
+    reservas = mostrar_reservas(catalogo, ana, ahora)
+    if not reservas:
+        return
 
-    print("\nAna reserva el EQ01 durante 2 horas...")
-    catalogo.reservar(investigadora, "EQ01", ahora, ahora + timedelta(hours=2))
-    mostrar_catalogo(catalogo, ahora)
+    opcion = input("\n¿Qué reserva quieres cancelar? (número): ")
+    if not opcion.isdigit() or not 1 <= int(opcion) <= len(reservas):
+        print("Opción no válida.")
+        return
+    reserva = reservas[int(opcion) - 1]
 
-    print("\nDisponibles ahora:", [e.nombre for e in catalogo.equipos_disponibles(ahora)])
+    # Criterio: el sistema solicita confirmación antes de cancelar
+    confirmar = input(f"¿Seguro que quieres cancelar la reserva de {reserva.equipo.nombre}? (s/n): ")
+    if confirmar.lower() != "s":
+        print("Cancelación anulada. La reserva se mantiene.")
+        return
 
-    for usuario, codigo in [(investigadora, "EQ01"), (sin_validar, "EQ02"), (investigadora, "EQ03")]:
-        try:
-            catalogo.reservar(usuario, codigo, ahora + timedelta(hours=1), ahora + timedelta(hours=3))
-        except ReservaError as error:
-            print(f"Reserva rechazada ({usuario.nombre}, {codigo}): {error}")
+    try:
+        catalogo.cancelar(ana, reserva, ahora)
+        # Criterio: se muestra un mensaje cuando se ha completado
+        print("✅ Reserva cancelada correctamente.")
+    except ReservaError as error:
+        print(f"❌ No se pudo cancelar: {error}")
+
+    mostrar_reservas(catalogo, ana, ahora)
 
 
 if __name__ == "__main__":
