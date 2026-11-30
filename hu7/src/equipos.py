@@ -27,12 +27,30 @@ class EstadoEquipo(Enum):
 class ReservaError(Exception):
     """Error al intentar hacer una reserva."""
 
+# HU7: tipos de notificación sobre el estado de una reserva
+class TipoNotificacion(Enum):
+    CONFIRMADA = "Confirmada"
+    CANCELADA = "Cancelada"
+    MODIFICADA = "Modificada"
+
+
+@dataclass
+class Notificacion:
+    tipo: TipoNotificacion
+    equipo: str
+    inicio: datetime
+    fin: datetime
+
+    def texto(self) -> str:
+        return f"[{self.tipo.value}] {self.equipo} - {self.inicio:%d/%m/%Y} de {self.inicio:%H:%M} a {self.fin:%H:%M}"
+
 
 @dataclass
 class Usuario:
     nombre: str
     registrado: bool = False
     validado: bool = False
+    notificaciones: list = field(default_factory=list)
 
     def puede_reservar(self) -> bool:
         return self.registrado and self.validado
