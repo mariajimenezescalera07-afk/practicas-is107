@@ -162,3 +162,23 @@ class Catalogo:
     # HU7: el investigador consulta sus notificaciones (la más reciente primero)
     def notificaciones_de(self, usuario: Usuario) -> list[Notificacion]:
         return list(reversed(usuario.notificaciones))
+
+        # HU7: modificar el horario de una reserva propia y no finalizada
+    def modificar(self, usuario: Usuario, reserva: Reserva, nuevo_inicio: datetime, nuevo_fin: datetime, ahora: datetime) -> None:
+        if reserva.usuario is not usuario:
+            raise ReservaError("Solo puedes modificar tus propias reservas")
+        if reserva.fin <= ahora:
+            raise ReservaError("No se puede modificar una reserva que ya ha finalizado")
+        if nuevo_fin <= nuevo_inicio:
+            raise ReservaError("La hora de fin debe ser posterior a la de inicio")
+
+        equipo = reserva.equipo
+        equipo.reservas.remove(reserva)  # se quita para que no choque consigo misma
+        if not equipo.esta_libre(nuevo_inicio, nuevo_fin):
+            equipo.reservas.append(reserva)  # se deja como estaba
+            raise ReservaError(f"El equipo {equipo.nombre} ya está reservado en ese tramo horario")
+
+        reserva.inicio = nuevo_inicio
+        reserva.fin = nuevo_fin
+        equipo.reservas.append(reserva)
+        self._notificar(reserva, TipoNotificacion.MODIFICADA)
