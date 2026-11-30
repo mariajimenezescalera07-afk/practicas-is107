@@ -133,6 +133,7 @@ class Catalogo:
 
         reserva = Reserva(usuario, inicio, fin, equipo)
         equipo.reservas.append(reserva)
+        self._notificar(reserva, TipoNotificacion.CONFIRMADA)
         return reserva
 
             # HU6 - Criterio 1: el investigador consulta sus reservas activas
@@ -151,3 +152,13 @@ class Catalogo:
         if reserva.fin <= ahora:
             raise ReservaError("No se puede cancelar una reserva que ya ha finalizado")
         reserva.equipo.reservas.remove(reserva)
+        self._notificar(reserva, TipoNotificacion.CANCELADA)
+
+    # HU7: se avisa al investigador cada vez que cambia el estado de su reserva
+    def _notificar(self, reserva: Reserva, tipo: TipoNotificacion) -> None:
+        aviso = Notificacion(tipo, reserva.equipo.nombre, reserva.inicio, reserva.fin)
+        reserva.usuario.notificaciones.append(aviso)
+
+    # HU7: el investigador consulta sus notificaciones (la más reciente primero)
+    def notificaciones_de(self, usuario: Usuario) -> list[Notificacion]:
+        return list(reversed(usuario.notificaciones))
