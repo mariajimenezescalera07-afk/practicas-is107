@@ -1,18 +1,17 @@
-"""Demo por consola de la HU6: cancelación de reservas de equipos."""
+"""Demo por consola de la HU7: notificaciones sobre el estado de las reservas."""
 
 from datetime import datetime, timedelta
 
 from equipos import Catalogo, Equipo, ReservaError, Usuario
 
 
-def mostrar_reservas(catalogo: Catalogo, usuario: Usuario, ahora: datetime) -> list:
-    reservas = catalogo.reservas_de(usuario, ahora)
-    print(f"\nReservas activas de {usuario.nombre}:")
-    if not reservas:
-        print("  (no tienes reservas activas)")
-    for i, r in enumerate(reservas, start=1):
-        print(f"  {i}. {r.equipo.nombre}  {r.inicio:%d/%m %H:%M} - {r.fin:%H:%M}")
-    return reservas
+def mostrar_notificaciones(catalogo: Catalogo, usuario: Usuario) -> None:
+    print(f"\n🔔 Notificaciones de {usuario.nombre} (la más reciente primero):")
+    avisos = catalogo.notificaciones_de(usuario)
+    if not avisos:
+        print("  (no tienes notificaciones)")
+    for aviso in avisos:
+        print(f"  {aviso.texto()}")
 
 
 def main() -> None:
@@ -20,35 +19,30 @@ def main() -> None:
     catalogo.anadir_equipo(Equipo("EQ01", "Microscopio electrónico"))
     catalogo.anadir_equipo(Equipo("EQ02", "Espectrómetro de masas"))
 
-    ahora = datetime.now().replace(minute=0, second=0, microsecond=0)
+    ahora = datetime.now()
+    manana = (ahora + timedelta(days=1)).replace(hour=10, minute=0, second=0, microsecond=0)
     ana = Usuario("Ana", registrado=True, validado=True)
-    catalogo.reservar(ana, "EQ01", ahora + timedelta(hours=1), ahora + timedelta(hours=3))
-    catalogo.reservar(ana, "EQ02", ahora + timedelta(days=1), ahora + timedelta(days=1, hours=2))
+    luis = Usuario("Luis", registrado=True, validado=True)
 
-    reservas = mostrar_reservas(catalogo, ana, ahora)
-    if not reservas:
-        return
+    print("1) Ana reserva el microscopio y el espectrómetro...")
+    microscopio = catalogo.reservar(ana, "EQ01", manana, manana + timedelta(hours=2))
+    espectrometro = catalogo.reservar(ana, "EQ02", manana + timedelta(days=1), manana + timedelta(days=1, hours=2))
+    mostrar_notificaciones(catalogo, ana)
 
-    opcion = input("\n¿Qué reserva quieres cancelar? (número): ")
-    if not opcion.isdigit() or not 1 <= int(opcion) <= len(reservas):
-        print("Opción no válida.")
-        return
-    reserva = reservas[int(opcion) - 1]
+    print("\n2) Ana retrasa la reserva del microscopio una hora...")
+    catalogo.modificar(ana, microscopio, manana + timedelta(hours=1), manana + timedelta(hours=3), ahora)
+    mostrar_notificaciones(catalogo, ana)
 
-    # Criterio: el sistema solicita confirmación antes de cancelar
-    confirmar = input(f"¿Seguro que quieres cancelar la reserva de {reserva.equipo.nombre}? (s/n): ")
-    if confirmar.lower() != "s":
-        print("Cancelación anulada. La reserva se mantiene.")
-        return
+    print("\n3) Ana cancela la reserva del espectrómetro...")
+    catalogo.cancelar(ana, espectrometro, ahora)
+    mostrar_notificaciones(catalogo, ana)
 
+    print("\n4) Luis intenta reservar el microscopio en un tramo ocupado...")
     try:
-        catalogo.cancelar(ana, reserva, ahora)
-        # Criterio: se muestra un mensaje cuando se ha completado
-        print("✅ Reserva cancelada correctamente.")
+        catalogo.reservar(luis, "EQ01", manana + timedelta(hours=2), manana + timedelta(hours=4))
     except ReservaError as error:
-        print(f"❌ No se pudo cancelar: {error}")
-
-    mostrar_reservas(catalogo, ana, ahora)
+        print(f"  ❌ {error}")
+    mostrar_notificaciones(catalogo, luis)
 
 
 if __name__ == "__main__":

@@ -1,21 +1,21 @@
-# HU6. Cancelación de reservas de equipos
+# HU7. Notificaciones sobre el estado de las reservas
 
-> COMO investigador, QUIERO cancelar una reserva que haya realizado, PARA liberar el equipo o laboratorio cuando ya no necesite utilizarlo.
+> COMO investigador, QUIERO recibir notificaciones sobre el estado de mis reservas, PARA conocer si se han confirmado, cancelado o modificado.
 
 **Responsable:** María Jiménez Escalera
 **Lenguaje:** Python 3.9+
 
 ## Estructura
 
-* `src/equipos.py` – Lógica: `Equipo`, `Usuario`, `Reserva`, `Catalogo` (parte de la HU3, ampliada con `reservas_de()` y `cancelar()`).
-* `src/main.py` – Demo por consola de la cancelación con confirmación.
-* `tests/test_cancelacion.py` – Tests de los criterios de validación de la HU6.
-* `tests/test_equipos.py` – Tests heredados de la HU3 (siguen pasando).
+* `src/equipos.py` – Parte de la HU6. Añade `TipoNotificacion`, `Notificacion`, `Catalogo.modificar()`, `Catalogo._notificar()` y `Catalogo.notificaciones_de()`.
+* `src/main.py` – Demo por consola de las notificaciones.
+* `tests/test_notificaciones.py` – Tests de los criterios de validación de la HU7.
+* `tests/test_cancelacion.py` y `tests/test_equipos.py` – Tests heredados de HU6 y HU3 (siguen pasando).
 
 ## Cómo ejecutarlo
 
 ```bash
-cd hu6
+cd hu7
 python3 src/main.py                         # demo
 python3 -m unittest discover -s tests -v    # tests
 ```
@@ -24,13 +24,9 @@ python3 -m unittest discover -s tests -v    # tests
 
 | Criterio | Dónde se cumple | Test |
 |---|---|---|
-| El investigador puede consultar sus reservas activas | `Catalogo.reservas_de()` | `test_consultar_reservas_activas` |
-| El investigador puede cancelar sus propias reservas | `Catalogo.cancelar()` | `test_cancelar_libera_el_equipo`, `test_no_cancelar_reserva_ajena` |
-| El sistema solicita confirmación antes de cancelar | `main.py` | Prueba manual |
-| Se muestra un mensaje al completar la cancelación | `main.py` | Prueba manual |
-| La disponibilidad se actualiza tras la cancelación | `Catalogo.cancelar()` + `Equipo.esta_libre()` | `test_cancelar_libera_el_equipo` |
-| No se permite cancelar una reserva finalizada | `Catalogo.cancelar()` | `test_no_cancelar_reserva_finalizada` |
-
-## Pendiente
-
-* Los laboratorios (HU2) se integrarán al unificar el código de todas las HU.
+| Se informa cuando una reserva se confirma | `Catalogo.reservar()` → `_notificar()` | `test_notifica_al_confirmar` |
+| Se informa cuando una reserva se cancela | `Catalogo.cancelar()` → `_notificar()` | `test_notifica_al_cancelar` |
+| Se informa cuando una reserva se modifica | `Catalogo.modificar()` → `_notificar()` | `test_notifica_al_modificar` |
+| La notificación identifica la reserva (recurso, fecha y franja) | `Notificacion`, `Notificacion.texto()` | `test_notificacion_identifica_la_reserva` |
+| Se actualizan cuando cambia el estado | cada cambio genera un aviso nuevo | `test_modificar_a_tramo_ocupado_no_notifica` |
+| Se consultan de forma clara y organizada | `Catalogo.notificaciones_de()` (la más reciente primero) | `test_notifica_al_cancelar`, `test_notifica_al_modificar` |
