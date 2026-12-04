@@ -34,12 +34,16 @@ class Investigador:
     registrado: bool = False
     prioridad: int = 0
 
+    def es_uco(self) -> bool:
+        """Los investigadores de la UCO tienen una acreditación que empieza por 'UCO'."""
+        return self.acreditacion.upper().startswith("UCO")
+
 
 @dataclass
 class SolicitudRegistro:
     investigador: Investigador
     estado: EstadoSolicitud = EstadoSolicitud.PENDIENTE
-    prioridad: int = 1  # Investigadores UCO tienen prioridad
+    prioridad: int = 0  
 
 
 class SistemaRegistro:
@@ -54,9 +58,10 @@ class SistemaRegistro:
                 "Redirigiendo al inicio de sesión."
             )
 
-        solicitud = SolicitudRegistro(investigador)
+         # Criterio 4: los investigadores de la UCO tienen prioridad sobre los externos
+        investigador.prioridad = 1 if investigador.es_uco() else 0
+        solicitud = SolicitudRegistro(investigador, prioridad=investigador.prioridad)        
         self.solicitudes.append(solicitud)
-
         self._usuarios[investigador.acreditacion] = investigador
 
         return (
