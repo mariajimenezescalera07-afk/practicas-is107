@@ -80,6 +80,16 @@ class TestHU1(unittest.TestCase):
             solicitud.investigador.prioridad,
             1
         )
+        
+    # Criterio 4: los investigadores externos no tienen prioridad
+    def test_investigador_externo_no_tiene_prioridad(self):
+        externo = Investigador("Luis Gómez", "EXT001")
+        self.sistema.registrar_usuario(externo)
+
+        solicitud = self.sistema.obtener_solicitud("EXT001")
+
+        self.assertEqual(solicitud.investigador.prioridad, 0)
+        self.assertEqual(solicitud.prioridad, 0)
 
     def test_error_si_no_existe_solicitud(self):
         with self.assertRaises(RegistroError):
