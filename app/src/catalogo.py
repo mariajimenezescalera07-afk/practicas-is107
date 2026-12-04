@@ -21,10 +21,21 @@ from modelos import (
     Usuario,
 )
 
-
 class Catalogo:
     """Catálogo de equipos y laboratorios que se pueden reservar."""
+    # ------------------------------------------------------------------
+    # HU2: consultar el catálogo de equipos y laboratorios
+    # ------------------------------------------------------------------
 
+    def listar_recursos(self) -> list[Recurso]:
+        # Criterios 1, 2 y 5: todos los recursos, ordenados por tipo y nombre
+        return sorted(self._recursos.values(), key=lambda r: (r.tipo.value, r.nombre.lower()))
+
+    def listar_con_disponibilidad(self, momento: datetime) -> list[tuple[str, str, str, str]]:
+        # Criterio 5: resumen claro de cada recurso con su estado en ese momento
+        return [(r.codigo, r.tipo.value, r.nombre, r.estado(momento).value)
+                for r in self.listar_recursos()]
+                
     def __init__(self):
         self._recursos: dict[str, Recurso] = {}
 
