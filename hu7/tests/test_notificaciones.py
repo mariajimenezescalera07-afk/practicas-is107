@@ -43,6 +43,7 @@ class TestHU7(unittest.TestCase):
     def test_notifica_al_modificar(self):
         self.catalogo.modificar(self.ana, self.reserva, h(14), h(16), ahora=h(8))
         self.assertEqual(self.catalogo.notificaciones_de(self.ana)[0].tipo, TipoNotificacion.MODIFICADA)
+        self.assertIn("de 14:00 a 16:00", self.catalogo.notificaciones_de(self.ana)[0].texto())
 
     # Excepción: si la modificación falla, no se notifica nada
     def test_modificar_a_tramo_ocupado_no_notifica(self):
